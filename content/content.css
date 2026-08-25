@@ -1,0 +1,24 @@
+:root {
+  --ai-autofill-pending-color: rgba(245, 158, 11, 0.5); /* Amber */
+  --ai-autofill-approved-color: rgba(16, 185, 129, 0.5); /* Emerald */
+  --ai-autofill-rejected-color: rgba(239, 68, 68, 0.5); /* Red */
+}
+
+.ai-autofill-pending {
+  box-shadow: 0 0 0 2px var(--ai-autofill-pending-color) !important;
+  outline: none !important;
+  transition: box-shadow 0.2s ease-in-out;
+}
+
+.ai-autofill-approved {
+  box-shadow: 0 0 0 2px var(--ai-autofill-approved-color) !important;
+  outline: none !important;
+  transition: box-shadow 0.2s ease-in-out;
+}
+
+.ai-autofill-rejected {
+  box-shadow: 0 0 0 2px var(--ai-autofill-rejected-color) !important;
+  outline: none !important;
+  transition: box-shadow 0.2s ease-in-out;
+  opacity: 0.8;
+}

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Autofill Settings</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="options.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>AI Job Application Autofill</h1>
+            <p>Configure your local AI models, GitHub integrations, and custom preferences.</p>
+        </header>
+
+        <main>
+            <!-- Section 1: Ollama Configuration -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>Ollama Configuration</h2>
+                    <span id="ollama-status-badge" class="badge">Checking...</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="ollama-host">Host URL</label>
+                        <input type="text" id="ollama-host" class="form-control" placeholder="http://localhost:11434">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group half">
+                            <label for="ollama-model">Default Model</label>
+                            <select id="ollama-model" class="form-control">
+                                <option value="deepseek-r1:1.5b">deepseek-r1:1.5b</option>
+                                <option value="deepseek-r1:8b">deepseek-r1:8b</option>
+                            </select>
+                        </div>
+                        <div class="form-group half">
+                            <label for="ollama-temp">Temperature: <span id="temp-value">0.3</span></label>
+                            <input type="range" id="ollama-temp" class="slider" min="0" max="1" step="0.1" value="0.3">
+                        </div>
+                    </div>
+                    
+                    <button id="btn-test-ollama" class="btn btn-secondary mt-3">Test Connection</button>
+                </div>
+            </section>
+
+            <!-- Section 2: Model Routing -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>Model Routing</h2>
+                </div>
+                <div class="card-body">
+                    <p class="section-desc">Assign different models based on the complexity of the form field.</p>
+                    
+                    <table class="routing-table">
+                        <thead>
+                            <tr>
+                                <th>Field Type</th>
+                                <th>Description</th>
+                                <th>Model</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Simple</td>
+                                <td class="text-muted">Name, Email, Phone, Address</td>
+                                <td>
+                                    <select id="route-simple" class="form-control model-select"></select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Complex</td>
+                                <td class="text-muted">Cover Letters, Summaries, Free Text</td>
+                                <td>
+                                    <select id="route-complex" class="form-control model-select"></select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Custom</td>
+                                <td class="text-muted">Unknown or employer-specific questions</td>
+                                <td>
+                                    <select id="route-custom" class="form-control model-select"></select>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Section 3: GitHub -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>GitHub Integration</h2>
+                    <span id="github-status-badge" class="badge">Unverified</span>
+                </div>
+                <div class="card-body">
+                    <p class="section-desc">Connect your GitHub to automatically fetch repositories for your resume.</p>
+                    <div class="form-group">
+                        <label for="github-user">Username</label>
+                        <input type="text" id="github-user" class="form-control" placeholder="octocat">
+                    </div>
+                    <div class="form-group">
+                        <label for="github-token">Personal Access Token (PAT)</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="github-token" class="form-control" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+                            <button type="button" id="toggle-password" class="btn-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button id="btn-test-github" class="btn btn-secondary mt-3">Test GitHub Connection</button>
+                </div>
+            </section>
+
+            <!-- Section 4: Field Preferences -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>Field Preferences</h2>
+                </div>
+                <div class="card-body">
+                    <p class="section-desc">Set strict values for common application questions.</p>
+                    
+                    <div class="preferences-grid">
+                        <div class="form-group">
+                            <label>Work Authorization</label>
+                            <input type="text" id="pref-workAuth" class="form-control" placeholder="Yes, authorized to work in US">
+                        </div>
+                        <div class="form-group">
+                            <label>Relocation</label>
+                            <select id="pref-relocation" class="form-control">
+                                <option value="">Select...</option>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                                <option value="Open">Open</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Salary Expectation</label>
+                            <input type="text" id="pref-salary" class="form-control" placeholder="e.g. $120,000">
+                        </div>
+                        <div class="form-group">
+                            <label>Notice Period</label>
+                            <input type="text" id="pref-notice" class="form-control" placeholder="e.g. 2 weeks">
+                        </div>
+                    </div>
+
+                    <div class="custom-prefs-container mt-4">
+                        <h3>Custom Preferences</h3>
+                        <div id="custom-prefs-list"></div>
+                        <button id="btn-add-pref" class="btn btn-secondary mt-2">+ Add Custom Preference</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 5: Data Management -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>Data Management</h2>
+                </div>
+                <div class="card-body data-actions">
+                    <button id="btn-export" class="btn btn-secondary">Export All Settings</button>
+                    <label class="btn btn-secondary file-upload-btn">
+                        Import Settings
+                        <input type="file" id="file-import" accept=".json" style="display: none;">
+                    </label>
+                    <button id="btn-clear-memory" class="btn btn-warning">Clear AI Memory</button>
+                    <button id="btn-clear-all" class="btn btn-danger">Clear All Data</button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer-actions">
+            <button id="btn-reset" class="btn btn-secondary">Reset to Defaults</button>
+            <button id="btn-save" class="btn btn-primary">Save Settings</button>
+        </footer>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-overlay" class="modal-overlay hidden">
+        <div class="modal">
+            <h3 id="modal-title">Confirm Action</h3>
+            <p id="modal-desc">Are you sure you want to do this?</p>
+            <div class="modal-actions">
+                <button id="btn-modal-cancel" class="btn btn-secondary">Cancel</button>
+                <button id="btn-modal-confirm" class="btn btn-danger">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">Saved successfully</div>
+
+    <script src="options.js"></script>
+</body>
+</html>

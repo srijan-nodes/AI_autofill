@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Job Application Autofill</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="sidepanel.css">
+  <script src="sidepanel.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>AI Autofill</h1>
+    <div class="status-indicator" title="Ollama Status">
+      <span class="status-dot" id="ollama-status"></span>
+      <span class="status-text">Ollama</span>
+    </div>
+  </header>
+
+  <!-- Global Toast Notification Banner -->
+  <div id="toast-banner" class="toast-banner hidden">
+    <span class="toast-spinner hidden" id="toast-spinner"></span>
+    <span class="toast-icon" id="toast-icon">ℹ️</span>
+    <span class="toast-text" id="toast-text">System Ready</span>
+  </div>
+
+  <nav>
+    <button class="tab-btn active" data-tab="autofill">Autofill</button>
+    <button class="tab-btn" data-tab="profile">Profile</button>
+    <button class="tab-btn" data-tab="memory">AI Memory</button>
+    <button class="tab-btn" data-tab="github">GitHub</button>
+    <button class="tab-btn" data-tab="projects">Projects</button>
+    <button class="tab-btn" data-tab="audit">Audit</button>
+  </nav>
+
+  <main>
+    <section id="tab-autofill" class="tab-content active">
+      <div id="autofill-session" class="hidden">
+        <div class="session-header">
+          <h2>Autofill Session</h2>
+          <div class="progress-bar-container">
+            <div class="progress-bar" id="session-progress" style="width: 0%"></div>
+          </div>
+          <p id="session-status-text">Waiting for fields...</p>
+        </div>
+        <div id="field-cards-container"></div>
+        <div class="session-actions">
+          <button id="btn-approve-all" class="btn-success">✓ Approve All Verified</button>
+          <button id="btn-cancel-session" class="btn-danger">🚫 Cancel Session</button>
+        </div>
+      </div>
+      <div id="autofill-empty-state" class="empty-state">
+        <p>No active autofill session.</p>
+        <p style="font-size: 12px; color: #666; margin-top: 8px;">Click "Start Autofill" from the extension popup on a job application page.</p>
+      </div>
+    </section>
+
+    <section id="tab-profile" class="tab-content">
+      <div class="drag-drop-zone" id="profile-drop-zone">
+        <p>Drag & Drop <strong>.md</strong> or <strong>.pdf</strong> resume</p>
+        <button id="btn-file-picker" class="btn-primary">Browse Files</button>
+        <input type="file" id="profile-file-input" accept=".md,.pdf" hidden>
+      </div>
+
+      <!-- Live Profile Processing Progress Card -->
+      <div id="profile-progress-card" class="status-card hidden">
+        <div class="status-card-header">
+          <span class="spinner" id="profile-spinner"></span>
+          <span id="profile-status-title" class="status-card-title">Processing file...</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="profile-progress-bar" style="width: 0%"></div>
+        </div>
+        <p id="profile-status-detail" class="status-card-detail">Initializing...</p>
+      </div>
+
+      <textarea id="profile-content" placeholder="Your profile/resume content in Markdown format..."></textarea>
+      <div style="display:flex;gap:8px;">
+        <button id="btn-save-profile" class="btn-primary" style="flex:1;">Save to Memory</button>
+        <button id="btn-export-profile" class="btn-secondary" style="flex:1;">Export as .md</button>
+      </div>
+    </section>
+
+    <section id="tab-memory" class="tab-content">
+      <div class="stats-bar" id="memory-stats">0 entries | 0 KB | Last updated: Never</div>
+      
+      <div class="accordion">
+        <div class="accordion-item">
+          <button class="accordion-header">User Profile (profile.md) <span class="chevron">▼</span></button>
+          <div class="accordion-content" id="memory-user-profile"></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-header">GitHub Projects <span class="chevron">▼</span></button>
+          <div class="accordion-content" id="memory-github"></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-header">Local Projects <span class="chevron">▼</span></button>
+          <div class="accordion-content" id="memory-local"></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-header">Audit Findings <span class="chevron">▼</span></button>
+          <div class="accordion-content" id="memory-audit"></div>
+        </div>
+      </div>
+      
+      <div class="memory-actions">
+        <button id="btn-refresh-all" class="btn-primary">Force Refresh All</button>
+        <button id="btn-export-memory" class="btn-secondary">Export Full Memory</button>
+      </div>
+    </section>
+
+    <section id="tab-github" class="tab-content">
+      <div class="input-group">
+        <label for="github-username">Username</label>
+        <input type="text" id="github-username" placeholder="GitHub Username">
+      </div>
+      <div class="input-group">
+        <label for="github-token">PAT Token (Optional)</label>
+        <input type="password" id="github-token" placeholder="Personal Access Token">
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="btn-save-github" class="btn-secondary" style="flex:1;">Save Credentials</button>
+        <button id="btn-fetch-github" class="btn-primary" style="flex:1;">Fetch & Analyze</button>
+      </div>
+      
+      <div class="progress-card hidden" id="github-progress-container">
+        <div class="status-card-header">
+          <span class="spinner" id="github-spinner"></span>
+          <span id="github-status-title" class="status-card-title">Fetching GitHub data...</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="github-progress" style="width: 0%"></div>
+        </div>
+        <p id="github-status-detail" class="status-card-detail">Connecting...</p>
+      </div>
+      
+      <div id="github-repos-container" class="cards-container"></div>
+    </section>
+
+    <section id="tab-projects" class="tab-content">
+      <button id="btn-add-project" class="btn-primary">Add Project Folder</button>
+
+      <div class="progress-card hidden" id="projects-progress-container">
+        <div class="status-card-header">
+          <span class="spinner" id="projects-spinner"></span>
+          <span id="projects-status-title" class="status-card-title">Scanning folder...</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="projects-progress" style="width: 0%"></div>
+        </div>
+        <p id="projects-status-detail" class="status-card-detail">Reading files...</p>
+      </div>
+
+      <div id="projects-container" class="cards-container"></div>
+    </section>
+
+    <section id="tab-audit" class="tab-content">
+      <button id="btn-run-audit" class="btn-primary">Run Full Audit</button>
+
+      <div class="progress-card hidden" id="audit-progress-container">
+        <div class="status-card-header">
+          <span class="spinner" id="audit-spinner"></span>
+          <span id="audit-status-title" class="status-card-title">Auditing memory...</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="audit-progress" style="width: 0%"></div>
+        </div>
+        <p id="audit-status-detail" class="status-card-detail">Preparing audit prompts...</p>
+      </div>
+      
+      <div class="audit-sections">
+        <h3>Factual Verification</h3>
+        <div id="audit-factual" class="cards-container"></div>
+        
+        <h3 style="margin-top:16px;">Exaggeration Detection</h3>
+        <div id="audit-exaggeration" class="cards-container"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
