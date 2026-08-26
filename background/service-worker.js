@@ -103,6 +103,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (!sender.tab) break;
       (async () => {
         try {
+          if (message.pageText) {
+            // Automatically update the job context for this tab's page so we never use stale context!
+            await chrome.storage.local.set({ activeJobContext: message.pageText });
+          }
+
           const sessionId = await tempSession.createSession(sender.tab.url, sender.tab.title, 'default');
           const fields = message.fields || [];
           const settings = await getModelSettings();

@@ -934,6 +934,13 @@ function initJobTab() {
     }
   });
 
+  // Listen for auto-updates from START_AUTOFILL
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.activeJobContext) {
+      jobContextText.value = changes.activeJobContext.newValue || '';
+    }
+  });
+
   btnMarkJob.addEventListener('click', async () => {
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

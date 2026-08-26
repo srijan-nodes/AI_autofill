@@ -300,8 +300,62 @@
       
       fields.push(fieldData);
     });
+    const pageText = extractPageText();
+    chrome.runtime.sendMessage({ action: 'FIELDS_DETECTED', fields, pageText });
+  }
+
+  function extractPageText() {
+    // Try to find a specific job description container first (common patterns)
+    const jdSelectors = [
+      '[data-test="JobDescription"]', '.job-description', '#job-description',
+      '[class*="job-description"]', '[class*="JobDescription"]',
+      'div[class*="description_"]', 'article'
+    ];
     
-    chrome.runtime.sendMessage({ action: 'FIELDS_DETECTED', fields });
+    let main = null;
+    for (const sel of jdSelectors) {
+      const el = document.querySelector(sel);
+      if (el && el.innerText && el.innerText.length > 200) {
+        main = el;
+        break;
+      }
+    }
+    
+    // Fallback to main or body if no specific container found
+    if (!main) {
+      main = document.querySelector('main') || document.querySelector('[role="main"]') || document.body;
+    }
+    
+    if (!main) return '';
+
+    let clone = main.cloneNode(true);
+    
+    // Remove noisy elements (navs, footers, sidebars, recommended jobs)
+    const noisySelectors = [
+      'script', 'style', 'nav', 'footer', 'header', 'aside',
+      '[class*="sidebar"]', '[class*="recommendations"]', '[class*="similar"]',
+      '[class*="sticky"]', 'form', 'iframe', 'noscript'
+    ];
+    clone.querySelectorAll(noisySelectors.join(', ')).forEach(el => el.remove());
+    
+    // Wrap clone in a div to avoid appending a body into a body
+    const wrapper = document.createElement('div');
+    wrapper.appendChild(clone);
+    
+    // Must not use display:none or visibility:hidden, otherwise innerText is empty
+    wrapper.style.position = 'fixed';
+    wrapper.style.left = '-9999px';
+    wrapper.style.top = '0';
+    wrapper.style.opacity = '0';
+    wrapper.style.pointerEvents = 'none';
+    
+    document.body.appendChild(wrapper);
+    
+    let text = (wrapper.innerText || '').replace(/\s+/g, ' ').trim();
+    
+    document.body.removeChild(wrapper);
+    
+    return text.substring(0, 20000);
   }
 
   // ============================================================
@@ -490,55 +544,7 @@
           chrome.runtime.sendMessage({ action: 'FIELD_FILLED', fieldId: message.fieldId, success });
           break;
         case 'EXTRACT_PAGE_TEXT': {
-          // Try to find a specific job description container first (common patterns)
-          const jdSelectors = [
-            '[data-test="JobDescription"]', '.job-description', '#job-description',
-            '[class*="job-description"]', '[class*="JobDescription"]',
-            'div[class*="description_"]', 'article'
-          ];
-          
-          let main = null;
-          for (const sel of jdSelectors) {
-            const el = document.querySelector(sel);
-            if (el && el.innerText.length > 200) {
-              main = el;
-              break;
-            }
-          }
-          
-          // Fallback to main or body if no specific container found
-          if (!main) {
-            main = document.querySelector('main') || document.querySelector('[role="main"]') || document.body;
-          }
-          
-          let clone = main.cloneNode(true);
-          
-          // Remove noisy elements (navs, footers, sidebars, recommended jobs)
-          const noisySelectors = [
-            'script', 'style', 'nav', 'footer', 'header', 'aside',
-            '[class*="sidebar"]', '[class*="recommendations"]', '[class*="similar"]',
-            '[class*="sticky"]', 'form', 'iframe', 'noscript'
-          ];
-          clone.querySelectorAll(noisySelectors.join(', ')).forEach(el => el.remove());
-          
-          // Wrap clone in a div to avoid appending a body into a body
-          const wrapper = document.createElement('div');
-          wrapper.appendChild(clone);
-          
-          // Must not use display:none or visibility:hidden, otherwise innerText is empty
-          wrapper.style.position = 'fixed';
-          wrapper.style.left = '-9999px';
-          wrapper.style.top = '0';
-          wrapper.style.opacity = '0';
-          wrapper.style.pointerEvents = 'none';
-          
-          document.body.appendChild(wrapper);
-          
-          let text = (wrapper.innerText || '').replace(/\s+/g, ' ').trim();
-          
-          document.body.removeChild(wrapper);
-          
-          sendResponse({ text: text.substring(0, 20000) }); // Limit to avoid huge payloads
+          sendResponse({ text: extractPageText() });
           return true;
         }
         case 'HIGHLIGHT_FIELD':
