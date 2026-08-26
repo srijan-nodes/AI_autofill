@@ -216,7 +216,7 @@
   // ============================================================
   const FORM_SELECTOR = 'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="file"]), textarea, select, [contenteditable="true"]';
 
-  function scanPage() {
+  function scanPage(ignoredFields = []) {
     // Use deep query to also find fields inside Shadow DOM
     const inputs = deepQuerySelectorAll(document, FORM_SELECTOR);
     const fields = [];
@@ -233,6 +233,10 @@
       // De-duplicate (in case deep query finds the same element twice)
       const dedupeKey = generateSelector(el);
       if (seen.has(dedupeKey)) return;
+      
+      // Skip ignored fields
+      if (ignoredFields.includes(dedupeKey)) return;
+      
       seen.add(dedupeKey);
       
       let ariaLabelledByText = '';
@@ -479,7 +483,7 @@
           sendResponse({ status: 'alive' });
           return true;
         case 'SCAN_PAGE':
-          scanPage();
+          scanPage(message.ignoredFields || []);
           break;
         case 'FILL_FIELD':
           const success = fillField(message.selector, message.value, message.fieldType);

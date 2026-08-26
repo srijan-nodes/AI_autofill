@@ -59,7 +59,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       activeTabId = message.tabId;
       // Content script is auto-injected via manifest content_scripts.
       // PING to check if it's loaded, fall back to programmatic injection if not.
-      chrome.tabs.sendMessage(activeTabId, { action: 'PING' }, (response) => {
+      chrome.tabs.sendMessage(activeTabId, { action: 'PING' }, async (response) => {
+        const { ignoredFields = [] } = await chrome.storage.local.get('ignoredFields');
         if (chrome.runtime.lastError || !response) {
           // Content script not present (e.g. restricted page) — inject manually
           chrome.scripting.executeScript({
@@ -71,15 +72,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               files: ['content/content.css']
             });
           }).then(() => {
-            chrome.tabs.sendMessage(activeTabId, { action: 'SCAN_PAGE' });
+            chrome.tabs.sendMessage(activeTabId, { action: 'SCAN_PAGE', ignoredFields });
           }).catch(err => {
             broadcastMessage({ action: 'ERROR', message: `Failed to inject scripts: ${err.message}` });
           });
         } else {
           // Content script already loaded — just scan
-          chrome.tabs.sendMessage(activeTabId, { action: 'SCAN_PAGE' });
+          chrome.tabs.sendMessage(activeTabId, { action: 'SCAN_PAGE', ignoredFields });
         }
       });
+      break;
+    }
+
+    case 'IGNORE_FIELD': {
+      (async () => {
+        try {
+          const { ignoredFields = [] } = await chrome.storage.local.get('ignoredFields');
+          if (!ignoredFields.includes(message.selector)) {
+            ignoredFields.push(message.selector);
+            await chrome.storage.local.set({ ignoredFields });
+          }
+        } catch (err) {
+          console.error('Failed to ignore field:', err);
+        }
+      })();
       break;
     }
     
@@ -194,9 +210,16 @@ Provide ONLY the final answer text:`;
     }
 
     case 'APPROVE_FIELD': {
-      if (!activeTabId) break;
       (async () => {
         try {
+          // Recover activeTabId if the service worker restarted
+          let targetTabId = activeTabId;
+          if (!targetTabId) {
+            const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+            if (tabs && tabs.length > 0) targetTabId = tabs[0].id;
+          }
+          if (!targetTabId) return;
+
           const session = await tempSession.getSession(message.sessionId);
           if (!session) return;
           const field = session.fields.find(f => f.fieldId === message.fieldId);
@@ -204,7 +227,7 @@ Provide ONLY the final answer text:`;
           
           await tempSession.approveField(message.sessionId, message.fieldId);
           const valueToFill = field.userEditedValue || field.generatedValue;
-          chrome.tabs.sendMessage(activeTabId, {
+          chrome.tabs.sendMessage(targetTabId, {
             action: 'FILL_FIELD',
             selector: field.domSelector,
             value: valueToFill,
@@ -222,12 +245,19 @@ Provide ONLY the final answer text:`;
       (async () => {
         try {
           await tempSession.rejectField(message.sessionId, message.fieldId);
-          if (activeTabId) {
+          
+          let targetTabId = activeTabId;
+          if (!targetTabId) {
+            const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+            if (tabs && tabs.length > 0) targetTabId = tabs[0].id;
+          }
+          
+          if (targetTabId) {
             const session = await tempSession.getSession(message.sessionId);
             if (session) {
               const field = session.fields.find(f => f.fieldId === message.fieldId);
               if (field) {
-                chrome.tabs.sendMessage(activeTabId, {
+                chrome.tabs.sendMessage(targetTabId, {
                   action: 'HIGHLIGHT_FIELD',
                   selector: field.domSelector,
                   status: 'rejected'
@@ -243,7 +273,6 @@ Provide ONLY the final answer text:`;
     }
 
     case 'REFINE_FIELD': {
-      if (!activeTabId) break;
       (async () => {
         try {
           const session = await tempSession.getSession(message.sessionId);

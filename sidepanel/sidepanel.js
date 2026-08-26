@@ -540,11 +540,23 @@ function initAutofillSession() {
 
   const btnApproveAll = document.getElementById('btn-approve-all');
   const btnCancel = document.getElementById('btn-cancel-session');
+  const btnStartSidepanel = document.getElementById('btn-start-autofill-sidepanel');
 
   let fields = {};
   let currentSessionId = null;
   let totalFields = 0;
   let filledFields = 0;
+
+  if (btnStartSidepanel) {
+    btnStartSidepanel.addEventListener('click', async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab) {
+        chrome.runtime.sendMessage({ action: 'START_AUTOFILL', tabId: tab.id });
+        btnStartSidepanel.textContent = '⏳ Scanning...';
+        setTimeout(() => { btnStartSidepanel.textContent = '🚀 Start Autofill on Current Page'; }, 3000);
+      }
+    });
+  }
 
   btnCancel.addEventListener('click', () => {
     sessionEl.classList.add('hidden');
@@ -812,10 +824,11 @@ function initAutofillSession() {
       <textarea class="field-value" readonly>${escapeHtml(f.generatedValue || '')}</textarea>
       <div class="field-audit-note">${escapeHtml(f.auditNote || (f.generatedValue ? 'Auditing...' : 'Generating AI response...'))}</div>
       <div class="field-actions">
-        <button class="btn-approve" title="Approve & Fill Field">✓</button>
-        <button class="btn-reject" title="Reject Field">✗</button>
+        <button class="btn-approve" title="Approve & Fill Field">✓ Fill</button>
+        <button class="btn-reject" title="Skip Field (Don't Fill)">🚫 Skip</button>
         <button class="btn-edit" title="Edit Answer">✏️</button>
         <button class="btn-refine" title="Give Feedback & Refine">💬</button>
+        <button class="btn-ignore" title="Invalid Field (Ignore Forever)" style="background:var(--error-red);border:none;margin-left:auto;">🗑️ Ignore</button>
       </div>
       <div class="field-refine-container hidden">
         <input type="text" class="refine-input" placeholder="E.g. Make it shorter, focus on X..." />
@@ -827,6 +840,7 @@ function initAutofillSession() {
     const btnReject = card.querySelector('.btn-reject');
     const btnEdit = card.querySelector('.btn-edit');
     const btnRefine = card.querySelector('.btn-refine');
+    const btnIgnore = card.querySelector('.btn-ignore');
     const textarea = card.querySelector('.field-value');
     const refineContainer = card.querySelector('.field-refine-container');
     const refineInput = card.querySelector('.refine-input');
@@ -842,7 +856,19 @@ function initAutofillSession() {
     btnReject.addEventListener('click', () => {
       chrome.runtime.sendMessage({ action: 'REJECT_FIELD', sessionId, fieldId });
       markFieldStatus(card, 'rejected');
-      showToast(`Rejected field: ${f.label || fieldId}`, 'info');
+      showToast(`Skipped field: ${f.label || fieldId}`, 'info');
+    });
+
+    btnIgnore.addEventListener('click', () => {
+      // Send IGNORE message using the field's domSelector
+      chrome.runtime.sendMessage({ action: 'IGNORE_FIELD', selector: f.domSelector || fieldId });
+      // Remove from UI
+      card.remove();
+      delete fields[fieldId];
+      filledFields = Math.max(0, filledFields - 1);
+      totalFields = Math.max(0, totalFields - 1);
+      updateProgress();
+      showToast(`Field will be ignored in future scans!`, 'info');
     });
 
     btnEdit.addEventListener('click', () => {
