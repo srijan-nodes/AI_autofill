@@ -521,16 +521,22 @@
           ];
           clone.querySelectorAll(noisySelectors.join(', ')).forEach(el => el.remove());
           
-          // clone is a detached DOM node, so innerText may return empty in Chrome. 
-          // We attach it invisibly to get accurately spaced text.
-          clone.style.position = 'absolute';
-          clone.style.left = '-9999px';
-          clone.style.visibility = 'hidden';
-          document.body.appendChild(clone);
+          // Wrap clone in a div to avoid appending a body into a body
+          const wrapper = document.createElement('div');
+          wrapper.appendChild(clone);
           
-          let text = (clone.innerText || '').replace(/\s+/g, ' ').trim();
+          // Must not use display:none or visibility:hidden, otherwise innerText is empty
+          wrapper.style.position = 'fixed';
+          wrapper.style.left = '-9999px';
+          wrapper.style.top = '0';
+          wrapper.style.opacity = '0';
+          wrapper.style.pointerEvents = 'none';
           
-          document.body.removeChild(clone);
+          document.body.appendChild(wrapper);
+          
+          let text = (wrapper.innerText || '').replace(/\s+/g, ' ').trim();
+          
+          document.body.removeChild(wrapper);
           
           sendResponse({ text: text.substring(0, 20000) }); // Limit to avoid huge payloads
           return true;
