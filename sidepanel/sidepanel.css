@@ -114,7 +114,7 @@ nav::-webkit-scrollbar {
   color: var(--text-secondary);
   padding: 6px 12px;
   border-radius: 20px;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -154,14 +154,14 @@ main {
 
 /* Common UI Elements */
 .btn-primary, .btn-secondary, .btn-success, .btn-danger {
-  padding: 8px 16px;
+  padding: 10px 16px;
   border-radius: 6px;
   border: none;
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
   transition: all 0.2s ease;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: #fff;
 }
 
@@ -218,7 +218,8 @@ textarea#profile-content {
   color: var(--text-primary);
   padding: 12px;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
   resize: vertical;
 }
 textarea#profile-content:focus {
@@ -401,12 +402,12 @@ textarea#profile-content:focus {
 .field-header {
   display: flex;
   justify-content: space-between;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 500;
   margin-bottom: 6px;
 }
 .audit-badge {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   padding: 2px 6px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.1);
@@ -417,13 +418,14 @@ textarea#profile-content:focus {
   background: rgba(0, 0, 0, 0.2);
   border: 1px solid transparent;
   color: var(--text-primary);
-  font-size: 0.85rem;
-  padding: 6px;
+  font-size: 1rem;
+  padding: 10px;
   border-radius: 4px;
   resize: vertical;
   min-height: 80px;
   max-height: 400px;
   field-sizing: content;
+  line-height: 1.5;
 }
 .field-value[readonly] {
   outline: none;
@@ -433,7 +435,7 @@ textarea#profile-content:focus {
 }
 
 .field-audit-note {
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   color: var(--text-secondary);
   margin-top: 6px;
   font-style: italic;
@@ -446,11 +448,11 @@ textarea#profile-content:focus {
   justify-content: flex-end;
 }
 .field-actions button {
-  padding: 4px 8px;
+  padding: 6px 10px;
   border: none;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   transition: all 0.2s;
 }
 .btn-approve { background: rgba(16, 185, 129, 0.2); color: var(--success-green); }
