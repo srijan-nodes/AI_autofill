@@ -655,6 +655,9 @@ function initAutofillSession() {
         const cardVal = fields[f.fieldId].element.querySelector('.field-value');
         if (cardVal && f.generatedValue) {
           cardVal.value = f.generatedValue;
+          // Dynamically adjust height for long content
+          cardVal.style.height = 'auto';
+          cardVal.style.height = Math.min(cardVal.scrollHeight, 400) + 'px';
         }
       }
       filledFields++;
@@ -845,6 +848,14 @@ function initAutofillSession() {
     const refineContainer = card.querySelector('.field-refine-container');
     const refineInput = card.querySelector('.refine-input');
     const btnSubmitRefine = card.querySelector('.btn-submit-refine');
+
+    // Auto-resize on initial render if there's text
+    if (textarea.value) {
+      setTimeout(() => {
+        textarea.style.height = 'auto';
+        textarea.style.height = Math.min(textarea.scrollHeight, 400) + 'px';
+      }, 0);
+    }
 
     btnApprove.addEventListener('click', () => {
       chrome.runtime.sendMessage({ action: 'APPROVE_FIELD', sessionId, fieldId, value: textarea.value });

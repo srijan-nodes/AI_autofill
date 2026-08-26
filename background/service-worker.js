@@ -126,7 +126,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               const model = getModelForField(field.detectedType, settings.modelRouting);
               
               const currentSettings = await chrome.storage.local.get('settings');
-              const customPref = currentSettings.settings?.fieldPreferences?.custom?.[field.label || field.fieldId];
+              let customPref = currentSettings.settings?.fieldPreferences?.custom?.[field.label || field.fieldId];
+              
+              // CRITICAL FIX: If the user previously saved a massive answer (like a cover letter),
+              // it's strictly tied to that old job context. We MUST NOT reuse it for a new job.
+              if (customPref && customPref.length > 100) {
+                customPref = null;
+              }
 
               const systemPrompt = `You are the applicant applying for a job.
 You are provided with documents containing your personal context (resume and project summaries).
@@ -324,12 +330,15 @@ Provide ONLY the final rewritten text that should be typed into the form field:`
             auditNote: auditResult.note
           });
           
-          // Learn from input: save the refined value into custom preferences
-          const currentSettings = await chrome.storage.local.get('settings');
-          const prefs = currentSettings.settings?.fieldPreferences || {};
-          if (!prefs.custom) prefs.custom = {};
-          prefs.custom[field.label || field.fieldId] = value;
-          await chrome.storage.local.set({ settings: { ...currentSettings.settings, fieldPreferences: prefs } });
+          // Learn from input: save the refined value into custom preferences ONLY if it's a short field
+          // Long fields (like cover letters) are too context-dependent to reuse broadly.
+          if (value && value.length < 100) {
+            const currentSettings = await chrome.storage.local.get('settings');
+            const prefs = currentSettings.settings?.fieldPreferences || {};
+            if (!prefs.custom) prefs.custom = {};
+            prefs.custom[field.label || field.fieldId] = value;
+            await chrome.storage.local.set({ settings: { ...currentSettings.settings, fieldPreferences: prefs } });
+          }
           
         } catch (err) {
           broadcastMessage({ action: 'ERROR', message: `Refinement failed: ${err.message}` });
@@ -355,12 +364,14 @@ Provide ONLY the final rewritten text that should be typed into the form field:`
             auditNote: auditResult.note
           });
 
-          // Learn from input: save the manually edited value into custom preferences
-          const currentSettings = await chrome.storage.local.get('settings');
-          const prefs = currentSettings.settings?.fieldPreferences || {};
-          if (!prefs.custom) prefs.custom = {};
-          prefs.custom[field.label || field.fieldId] = message.newValue;
-          await chrome.storage.local.set({ settings: { ...currentSettings.settings, fieldPreferences: prefs } });
+          // Learn from input: save the manually edited value into custom preferences ONLY if it's a short field
+          if (message.newValue && message.newValue.length < 100) {
+            const currentSettings = await chrome.storage.local.get('settings');
+            const prefs = currentSettings.settings?.fieldPreferences || {};
+            if (!prefs.custom) prefs.custom = {};
+            prefs.custom[field.label || field.fieldId] = message.newValue;
+            await chrome.storage.local.set({ settings: { ...currentSettings.settings, fieldPreferences: prefs } });
+          }
           
         } catch (err) {
           broadcastMessage({ action: 'ERROR', message: `Re-audit failed: ${err.message}` });

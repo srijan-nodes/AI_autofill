@@ -421,7 +421,9 @@ textarea#profile-content:focus {
   padding: 6px;
   border-radius: 4px;
   resize: vertical;
-  min-height: 40px;
+  min-height: 80px;
+  max-height: 400px;
+  field-sizing: content;
 }
 .field-value[readonly] {
   outline: none;
