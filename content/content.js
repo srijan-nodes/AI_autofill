@@ -486,9 +486,37 @@
           chrome.runtime.sendMessage({ action: 'FIELD_FILLED', fieldId: message.fieldId, success });
           break;
         case 'EXTRACT_PAGE_TEXT': {
-          let main = document.querySelector('main') || document.querySelector('[role="main"]') || document.body;
+          // Try to find a specific job description container first (common patterns)
+          const jdSelectors = [
+            '[data-test="JobDescription"]', '.job-description', '#job-description',
+            '[class*="job-description"]', '[class*="JobDescription"]',
+            'div[class*="description_"]', 'article'
+          ];
+          
+          let main = null;
+          for (const sel of jdSelectors) {
+            const el = document.querySelector(sel);
+            if (el && el.innerText.length > 200) {
+              main = el;
+              break;
+            }
+          }
+          
+          // Fallback to main or body if no specific container found
+          if (!main) {
+            main = document.querySelector('main') || document.querySelector('[role="main"]') || document.body;
+          }
+          
           let clone = main.cloneNode(true);
-          clone.querySelectorAll('script, style, nav, footer, header').forEach(el => el.remove());
+          
+          // Remove noisy elements (navs, footers, sidebars, recommended jobs)
+          const noisySelectors = [
+            'script', 'style', 'nav', 'footer', 'header', 'aside',
+            '[class*="sidebar"]', '[class*="recommendations"]', '[class*="similar"]',
+            '[class*="sticky"]', 'form', 'iframe', 'noscript'
+          ];
+          clone.querySelectorAll(noisySelectors.join(', ')).forEach(el => el.remove());
+          
           let text = clone.innerText.replace(/\s+/g, ' ').trim();
           sendResponse({ text: text.substring(0, 20000) }); // Limit to avoid huge payloads
           return true;
