@@ -485,6 +485,14 @@
           const success = fillField(message.selector, message.value, message.fieldType);
           chrome.runtime.sendMessage({ action: 'FIELD_FILLED', fieldId: message.fieldId, success });
           break;
+        case 'EXTRACT_PAGE_TEXT': {
+          let main = document.querySelector('main') || document.querySelector('[role="main"]') || document.body;
+          let clone = main.cloneNode(true);
+          clone.querySelectorAll('script, style, nav, footer, header').forEach(el => el.remove());
+          let text = clone.innerText.replace(/\s+/g, ' ').trim();
+          sendResponse({ text: text.substring(0, 20000) }); // Limit to avoid huge payloads
+          return true;
+        }
         case 'HIGHLIGHT_FIELD':
           highlightField(message.selector, message.status);
           break;

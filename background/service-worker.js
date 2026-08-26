@@ -577,6 +577,51 @@ Provide ONLY the final rewritten text that should be typed into the form field:`
       return true; // keep message channel open for async response
     }
 
+    case 'GENERATE_RESUME': {
+      (async () => {
+        try {
+          const jobContext = message.jobContext || '';
+          if (!jobContext) {
+            sendResponse({ error: 'No job context provided' });
+            return;
+          }
+          
+          const profile = await memoryManager.loadProfile();
+          const memory = await memoryManager.loadMemory();
+          const settings = await getModelSettings();
+          
+          const systemPrompt = `You are an expert technical recruiter and resume writer. 
+Your task is to generate a highly targeted Markdown resume tailored SPECIFICALLY to the provided Job Description.
+Use ONLY the facts from the User Profile and AI Research. DO NOT hallucinate.
+Optimize the bullet points to highlight the skills and experiences most relevant to the job.
+Format clearly using standard Markdown (Headers, bullet points).`;
+
+          const userPrompt = `--- USER PROFILE ---
+${profile}
+
+--- AI RESEARCH (Project Summaries) ---
+${memory}
+
+--- TARGET JOB DESCRIPTION ---
+${jobContext}
+
+Generate the targeted Markdown resume now:`;
+
+          const rawResponse = await ollamaClient.chat([
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ], { model: settings.modelRouting.complex || settings.defaultModel, temperature: 0.4 });
+          
+          const resume = ollamaClient.extractCleanAnswer(rawResponse);
+          sendResponse({ resume });
+        } catch (err) {
+          console.error('Resume generation failed:', err);
+          sendResponse({ error: `Resume generation failed: ${err.message}` });
+        }
+      })();
+      return true;
+    }
+
     case 'PARSE_PDF': {
       // PDF parsing happens in the sidepanel context where PDF.js can run
       // This is a fallback that acknowledges the data was received

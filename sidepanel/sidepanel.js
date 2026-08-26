@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initProjectsTab();
   initAuditTab();
   initAutofillSession();
+  initJobTab();
 });
 
 // Global Toast Banner Helper
@@ -887,6 +888,108 @@ function initAutofillSession() {
     progBar.style.width = `${Math.min(100, (filledFields / Math.max(1, totalFields)) * 100)}%`;
     statusText.textContent = `Generated ${filledFields}/${totalFields} field(s)`;
   }
+}
+
+// --- Job Context & Targeted Resume Tab ---
+function initJobTab() {
+  const btnMarkJob = document.getElementById('btn-mark-job');
+  const btnSaveJob = document.getElementById('btn-save-job');
+  const btnClearJob = document.getElementById('btn-clear-job');
+  const jobContextText = document.getElementById('job-context-text');
+  const btnGenerateResume = document.getElementById('btn-generate-resume');
+  const btnExportResume = document.getElementById('btn-export-resume');
+  const generatedResumeText = document.getElementById('generated-resume-text');
+  const resumeProgContainer = document.getElementById('resume-progress-container');
+  
+  // Load existing context
+  chrome.storage.local.get(['activeJobContext'], (res) => {
+    if (res.activeJobContext) {
+      jobContextText.value = res.activeJobContext;
+    }
+  });
+
+  btnMarkJob.addEventListener('click', async () => {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab) return;
+      
+      // Inject fallback if not present, then send EXTRACT_PAGE_TEXT
+      chrome.tabs.sendMessage(tab.id, { action: 'PING' }, (response) => {
+        if (chrome.runtime.lastError || !response) {
+          chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            files: ['content/content.js']
+          }).then(() => requestExtraction(tab.id));
+        } else {
+          requestExtraction(tab.id);
+        }
+      });
+    } catch (e) {
+      showToast('Error extracting page text', 'error');
+    }
+  });
+
+  function requestExtraction(tabId) {
+    chrome.tabs.sendMessage(tabId, { action: 'EXTRACT_PAGE_TEXT' }, (res) => {
+      if (res && res.text) {
+        jobContextText.value = res.text;
+        chrome.storage.local.set({ activeJobContext: res.text });
+        showToast('Job context extracted and saved!', 'success');
+      } else {
+        showToast('Could not extract text from page', 'warning');
+      }
+    });
+  }
+
+  btnSaveJob.addEventListener('click', () => {
+    chrome.storage.local.set({ activeJobContext: jobContextText.value });
+    showToast('Job context manually saved!', 'success');
+  });
+
+  btnClearJob.addEventListener('click', () => {
+    jobContextText.value = '';
+    chrome.storage.local.remove('activeJobContext');
+    showToast('Job context cleared', 'info');
+  });
+
+  btnGenerateResume.addEventListener('click', () => {
+    const jobText = jobContextText.value.trim();
+    if (!jobText) {
+      showToast('Please extract or paste a job description first', 'warning');
+      return;
+    }
+
+    resumeProgContainer.classList.remove('hidden');
+    generatedResumeText.value = '';
+    btnGenerateResume.disabled = true;
+    
+    chrome.runtime.sendMessage({ action: 'GENERATE_RESUME', jobContext: jobText }, (res) => {
+      btnGenerateResume.disabled = false;
+      resumeProgContainer.classList.add('hidden');
+      if (chrome.runtime.lastError || !res || res.error) {
+        showToast(res?.error || chrome.runtime.lastError?.message || 'Error generating resume', 'error');
+      } else {
+        generatedResumeText.value = res.resume;
+        showToast('Targeted resume generated!', 'success');
+      }
+    });
+  });
+
+  btnExportResume.addEventListener('click', () => {
+    const text = generatedResumeText.value;
+    if (!text) {
+      showToast('Nothing to export', 'warning');
+      return;
+    }
+    const blob = new Blob([text], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Targeted_Resume.md';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Exported Targeted_Resume.md', 'success');
+  });
 }
 
 function escapeHtml(str) {

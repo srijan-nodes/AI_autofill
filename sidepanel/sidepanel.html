@@ -28,6 +28,7 @@
 
   <nav>
     <button class="tab-btn active" data-tab="autofill">Autofill</button>
+    <button class="tab-btn" data-tab="job">Job</button>
     <button class="tab-btn" data-tab="profile">Profile</button>
     <button class="tab-btn" data-tab="memory">AI Memory</button>
     <button class="tab-btn" data-tab="github">GitHub</button>
@@ -55,6 +56,38 @@
         <p>No active autofill session.</p>
         <p style="font-size: 12px; color: #666; margin-top: 8px;">Click "Start Autofill" from the extension popup on a job application page.</p>
       </div>
+    </section>
+
+    <section id="tab-job" class="tab-content">
+      <div class="session-header">
+        <h2>Job Context & Resume</h2>
+        <p style="font-size: 12px; color: var(--text-secondary);">Extract job details to tailor autofill answers and generate targeted resumes.</p>
+      </div>
+      
+      <button id="btn-mark-job" class="btn-primary" style="margin-bottom: 12px;">Extract from Current Page</button>
+      
+      <textarea id="job-context-text" placeholder="Job description will appear here..." style="height: 150px; margin-bottom: 12px;"></textarea>
+      
+      <div style="display:flex;gap:8px;margin-bottom: 24px;">
+        <button id="btn-save-job" class="btn-secondary" style="flex:1;">Save Context</button>
+        <button id="btn-clear-job" class="btn-danger" style="flex:1;">Clear</button>
+      </div>
+
+      <hr style="border-color: var(--border-color); margin-bottom: 16px;">
+      
+      <h3>Targeted Resume Builder</h3>
+      <button id="btn-generate-resume" class="btn-primary" style="margin: 12px 0;">Generate Targeted Resume</button>
+      
+      <div class="progress-card hidden" id="resume-progress-container">
+        <div class="status-card-header">
+          <span class="spinner" id="resume-spinner"></span>
+          <span id="resume-status-title" class="status-card-title">Generating Resume...</span>
+        </div>
+        <p id="resume-status-detail" class="status-card-detail">Analyzing job description against profile...</p>
+      </div>
+
+      <textarea id="generated-resume-text" placeholder="Generated markdown resume will appear here..." style="height: 200px; margin-bottom: 12px;"></textarea>
+      <button id="btn-export-resume" class="btn-secondary" style="width: 100%;">Export as .md</button>
     </section>
 
     <section id="tab-profile" class="tab-content">
