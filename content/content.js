@@ -521,7 +521,17 @@
           ];
           clone.querySelectorAll(noisySelectors.join(', ')).forEach(el => el.remove());
           
-          let text = clone.innerText.replace(/\s+/g, ' ').trim();
+          // clone is a detached DOM node, so innerText may return empty in Chrome. 
+          // We attach it invisibly to get accurately spaced text.
+          clone.style.position = 'absolute';
+          clone.style.left = '-9999px';
+          clone.style.visibility = 'hidden';
+          document.body.appendChild(clone);
+          
+          let text = (clone.innerText || '').replace(/\s+/g, ' ').trim();
+          
+          document.body.removeChild(clone);
+          
           sendResponse({ text: text.substring(0, 20000) }); // Limit to avoid huge payloads
           return true;
         }
